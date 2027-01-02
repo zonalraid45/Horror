@@ -85,7 +85,7 @@ $('call').onclick=()=>{ac=ac||new (window.AudioContext||window.webkitAudioContex
 const press=v=>e=>{e.preventDefault();gas=v};
 $('lt').onpointerdown=press(true);$('lt').onpointerup=$('lt').onpointercancel=$('lt').onpointerleave=press(false);$('lt').oncontextmenu=e=>e.preventDefault();
 onkeydown=e=>{if(e.code==='Space'){e.preventDefault();gas=true}};onkeyup=e=>{if(e.code==='Space')gas=false};
-let cam=0,goal=0,step=0,rr,prev;
+let cam=0,goal=0,step=0,rr,prev,leg=0,n=0;const E=14,TURNS=[-1,1,-1];
 function quad(g,p,c){g.fillStyle=c;g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.fill()}
 function render(now){const C=$('hall'),g=C.getContext('2d'),W=C.width=innerWidth,H=C.height=innerHeight,dt=Math.min(now-prev,50)/1000;prev=now;
 const sp=(goal-cam)*5;cam+=sp*dt;step+=sp*dt*3.2;
@@ -93,18 +93,24 @@ const F=Math.max(W*.8,H*.5),a=Math.min(sp/6,1),bx=Math.sin(step)*.12*a,by=Math.a
 const P=(x,y,z)=>[W/2+(x-bx)*F/z,H/2+(y+by)*F/z],col=(r,gr,b,z)=>{const k=Math.max(0,1-z/22)*(.92+Math.random()*.08);return`rgb(${r*k|0},${gr*k|0},${b*k|0})`};
 g.fillStyle='#000';g.fillRect(0,0,W,H);
 const first=Math.floor(cam/2);
-for(let i=first+13;i>=first;i--){const z0=Math.max(.25,i*2-cam),z1=(i+1)*2-cam;if(z1<=.3||i*2>=30)continue;const m=z0+1,odd=i%2;
+for(let i=first+13;i>=first;i--){const z0=Math.max(.25,i*2-cam),z1=(i+1)*2-cam;if(z1<=.3||i*2>=E)continue;const m=z0+1,odd=i%2;
 quad(g,[P(-2,1.6,z0),P(2,1.6,z0),P(2,1.6,z1),P(-2,1.6,z1)],col(odd?70:52,odd?52:40,42,m));
 for(const d of[-1,1]){const x=2*d;quad(g,[P(x,1.6,z0),P(x,-1.4,z0),P(x,-1.4,z1),P(x,1.6,z1)],col(odd?112:96,odd?106:92,96,m));
 const a0=Math.max(.25,i*2+.5-cam),a1=i*2+1.5-cam;if(a1>.3){if((i+(d>0))%3===0){quad(g,[P(x,1.6,a0),P(x,-.7,a0),P(x,-.7,a1),P(x,1.6,a1)],col(55,30,18,m))}else if(odd){quad(g,[P(x,-.5,a0),P(x,-.8,a0),P(x,-.8,a1),P(x,-.5,a1)],col(255,170,60,m*.6))}}
 quad(g,[P(x,-1.4,z0),P(0,-2.3,z0),P(0,-2.3,z1),P(x,-1.4,z1)],col(48,46,50,m))}
 g.strokeStyle=col(170,162,150,z0+1);g.lineWidth=Math.min(40,F*.14/z0);g.beginPath();g.moveTo(...P(-2,1.6,z0));g.lineTo(...P(-2,-1.4,z0));g.quadraticCurveTo(...P(0,-3.2,z0),...P(2,-1.4,z0));g.lineTo(...P(2,1.6,z0));g.stroke()}
-const e=30-cam;quad(g,[P(-.9,1.6,e),P(-.9,-1,e),P(0,-1.6,e),P(.9,-1,e),P(.9,1.6,e)],'#000');g.strokeStyle='#722';g.lineWidth=F*.08/e;g.stroke();
+const e=Math.max(.5,E-cam);if(leg===3){quad(g,[P(-.9,1.6,e),P(-.9,-1,e),P(0,-1.6,e),P(.9,-1,e),P(.9,1.6,e)],'#000');g.strokeStyle='#722';g.lineWidth=F*.08/e;g.stroke();
+const dy=H/2+by*F/e,gl=g.createRadialGradient(W/2,dy,0,W/2,dy,F*2.4/e);gl.addColorStop(0,'#ffd9a066');gl.addColorStop(.4,'#ffb86633');gl.addColorStop(1,'#ffb86600');g.fillStyle=gl;g.fillRect(0,0,W,H);quad(g,[P(-.07,1.6,e),P(-.07,-1.3,e),P(.07,-1.3,e),P(.07,1.6,e)],'#ffe9bfcc');}else{quad(g,[P(-2,1.6,e),P(-2,-1.4,e),P(0,-2.3,e),P(2,-1.4,e),P(2,1.6,e)],col(90,84,88,e+2));const d=TURNS[leg];quad(g,[P(2*d,1.6,e),P(2*d,-1.2,e),P(.6*d,-1.2,e),P(.6*d,1.6,e)],'#000');g.fillStyle='#c22';g.textAlign='center';g.font=`bold ${F*.9/e}px Georgia`;g.fillText(d<0?'⬅':'➡',...P(-.6*d,0,e))}
 const v=g.createRadialGradient(W/2,H/2,H*.12,W/2,H/2,H*.7);v.addColorStop(0,'#0000');v.addColorStop(1,'#000e');g.fillStyle=v;g.fillRect(0,0,W,H);
 if(!$('run').hidden)rr=requestAnimationFrame(render)}
-function startRun(){cancelAnimationFrame(rr);cam=goal=step=0;prev=performance.now();rr=requestAnimationFrame(render)}
-$('go').onclick=()=>{if(busy)return;r++;goal=r*3.4;noise(.12,.9,350);setTimeout(()=>noise(.12,.8,300),150);noise(.45,.2,1500);beat(450-r*35);
-$('left').textContent=r<5?'Run! She’s behind you!':'Almost at the door…';
-if(r===8){busy=true;clearInterval(hb);setTimeout(()=>scare(GHOST,false,()=>{$('run').hidden=true;$('end').hidden=false}),800)}};
+function startRun(){cancelAnimationFrame(rr);cam=goal=step=leg=n=0;$('go').textContent='RUN!';prev=performance.now();rr=requestAnimationFrame(render)}
+$('go').onclick=()=>{if(busy)return;const B=$('go');
+if(n===3&&leg<3){const d=-TURNS[leg]*100;busy=true;noise(.4,.6,900);
+$('hall').animate([{translate:'0'},{translate:d+'% 0',offset:.49},{translate:-d+'% 0',offset:.5},{translate:'0'}],450);
+setTimeout(()=>{leg++;n=0;cam=goal=0},225);setTimeout(()=>{busy=false;B.textContent='RUN!';$('left').textContent=leg===3?'A light! Run to the door!':'She’s still behind you!'},450);return}
+n++;r++;goal=n*(E-2.8)/3;noise(.12,.9,350);setTimeout(()=>noise(.12,.8,300),150);noise(.45,.2,1500);beat(450-r*22);
+if(n===3&&leg<3){const t=TURNS[leg]<0?'LEFT':'RIGHT';B.textContent='TURN '+t;$('left').textContent='Dead end! Turn '+t.toLowerCase()+'!'}
+else $('left').textContent=leg===3?'Almost at the door…':'Run!';
+if(n===3&&leg===3){busy=true;clearInterval(hb);setTimeout(()=>scare(GHOST,false,()=>{$('run').hidden=true;$('end').hidden=false}),800)}};
 $('again').onclick=reset;reset();
 </script></body></html>
